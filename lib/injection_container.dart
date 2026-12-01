@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+
+import 'core/password_hasher.dart';
 import 'data/datasources/local_database.dart';
 import 'data/repositories/auth_repository_impl.dart';
 import 'domain/repositories/auth_repository.dart';
@@ -9,7 +11,8 @@ import 'presentation/bloc/auth_bloc.dart';
 final sl = GetIt.instance;
 
 Future<void> init() async {
-  // BLoC
+  // BLoC: a fresh instance per screen so one screen's errors
+  // don't show up on another screen that is still mounted.
   sl.registerFactory(
     () => AuthBloc(
       loginQuery: sl(),
@@ -23,9 +26,10 @@ Future<void> init() async {
 
   // Repository
   sl.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(sl()),
+    () => AuthRepositoryImpl(sl(), sl()),
   );
 
-  // Data sources
-  sl.registerLazySingleton(() => LocalDatabase.instance);
+  // Data sources & core
+  sl.registerLazySingleton(() => LocalDatabase());
+  sl.registerLazySingleton(() => PasswordHasher());
 }

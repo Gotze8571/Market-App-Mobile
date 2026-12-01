@@ -1,3 +1,4 @@
+import '../../core/password_hasher.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/local_database.dart';
@@ -5,26 +6,28 @@ import '../models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final LocalDatabase localDatabase;
+  final PasswordHasher hasher;
 
-  AuthRepositoryImpl(this.localDatabase);
+  AuthRepositoryImpl(this.localDatabase, this.hasher);
 
   @override
   Future<User?> login(String email, String password) async {
-    return await localDatabase.getUser(email, password);
+    final stored = await localDatabase.getUserByEmail(email);
+    if (stored == null || !hasher.verify(password, stored.password)) {
+      return null;
+    }
+    return stored;
   }
 
   @override
-  Future<int> signup(User user) async {
-    final userModel = UserModel(
+  Future<int> signup(User user) {
+    return localDatabase.createUser(UserModel(
       username: user.username,
       email: user.email,
-      password: user.password,
-    );
-    return await localDatabase.createUser(userModel);
+      password: hasher.hash(user.password),
+    ));
   }
 
   @override
-  Future<bool> userExists(String email) async {
-    return await localDatabase.userExists(email);
-  }
+  Future<bool> userExists(String email) => localDatabase.userExists(email);
 }
