@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/auth_exception.dart';
+import '../../core/error_message.dart';
 import '../../domain/usecases/login_query.dart';
 import '../../domain/usecases/signup_command.dart';
 import 'auth_event.dart';
@@ -20,7 +20,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         final user = await loginQuery.execute(event.email, event.password);
         emit(Authenticated(user));
       } catch (e) {
-        emit(AuthError(_messageFor(e)));
+        emit(AuthError(userMessageFor(e)));
       }
     });
 
@@ -30,12 +30,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         await signupCommand.execute(event.user);
         emit(SignupSuccess());
       } catch (e) {
-        emit(AuthError(_messageFor(e)));
+        emit(AuthError(userMessageFor(e)));
       }
-    });  }
-
-  static String _messageFor(Object error) {
-    if (error is AuthException) return error.message;
-    return 'Something went wrong. Please try again.';
+    });
   }
 }

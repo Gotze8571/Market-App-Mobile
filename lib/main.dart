@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'core/app_config.dart';
+import 'domain/usecases/seed_admin_command.dart';
 import 'injection_container.dart' as di;
 import 'presentation/pages/login_page.dart';
 
@@ -17,6 +19,11 @@ void main() async {
   }
 
   await di.init();
+  await di.sl<SeedAdminCommand>().execute(
+        username: AppConfig.defaultAdminUsername,
+        email: AppConfig.defaultAdminEmail,
+        password: AppConfig.defaultAdminPassword,
+      );
   runApp(const MyApp());
 }
 

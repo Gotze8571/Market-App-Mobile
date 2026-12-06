@@ -5,7 +5,8 @@ import '../../injection_container.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
-import 'home_page.dart';
+import 'admin/admin_dashboard_page.dart';
+import 'customer/customer_home_page.dart';
 import 'signup_page.dart';
 
 class LoginPage extends StatelessWidget {
@@ -53,8 +54,15 @@ class _LoginViewState extends State<LoginView> {
         listener: (context, state) {
           if (state is Authenticated) {
             _passwordController.clear();
+            final user = state.user;
+            // Role decides the landing page; admin use cases also re-check
+            // the role, so this is UX, not the security boundary.
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => HomePage(user: state.user)),
+              MaterialPageRoute(
+                builder: (_) => user.isAdmin
+                    ? AdminDashboardPage(user: user)
+                    : CustomerHomePage(user: user),
+              ),
             );
           } else if (state is AuthError) {
             ScaffoldMessenger.of(context)

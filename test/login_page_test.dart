@@ -1,55 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:market_mobile/core/password_hasher.dart';
-import 'package:market_mobile/domain/entities/user.dart';
-import 'package:market_mobile/domain/repositories/auth_repository.dart';
-import 'package:market_mobile/domain/usecases/login_query.dart';
-import 'package:market_mobile/domain/usecases/signup_command.dart';
-import 'package:market_mobile/injection_container.dart';
-import 'package:market_mobile/presentation/bloc/auth_bloc.dart';
 import 'package:market_mobile/presentation/pages/login_page.dart';
 
-/// In-memory repository so the widget test needs no real database.
-class FakeAuthRepository implements AuthRepository {
-  final _hasher = PasswordHasher(iterations: 1);
-  final _users = <String, User>{};
-
-  @override
-  Future<User?> login(String email, String password) async {
-    final u = _users[email];
-    if (u == null || !_hasher.verify(password, u.password)) return null;
-    return u;
-  }
-
-  @override
-  Future<int> signup(User user) async {
-    _users[user.email] = User(
-      id: _users.length + 1,
-      username: user.username,
-      email: user.email,
-      password: _hasher.hash(user.password),
-    );
-    return _users.length;
-  }
-
-  @override
-  Future<bool> userExists(String email) async => _users.containsKey(email);
-}
+import 'support/fakes.dart';
 
 void main() {
-  setUp(() async {
-    await sl.reset();
-    final repo = FakeAuthRepository();
-    await SignupCommand(repo).execute(const User(
-      username: 'alice',
-      email: 'alice@example.com',
-      password: 'secret123',
-    ));
-    sl.registerFactory(() => AuthBloc(
-          loginQuery: LoginQuery(repo),
-          signupCommand: SignupCommand(repo),
-        ));
-  });
+  setUp(setUpTestDi);
 
   Future<void> login(WidgetTester tester, String email, String password) async {
     await tester.pumpWidget(const MaterialApp(home: LoginPage()));
@@ -59,10 +15,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('correct credentials open the home page', (tester) async {
+  testWidgets('customer login opens My orders', (tester) async {
     await login(tester, 'alice@example.com', 'secret123');
-    expect(find.text('Welcome, alice!'), findsOneWidget);
-    expect(find.byKey(const Key('login_button')), findsNothing);
+    expect(find.text('My orders'), findsOneWidget);
+    expect(find.text('No orders yet'), findsOneWidget);
+    expect(find.textContaining('Dashboard'), findsNothing);
+  });
+
+  testWidgets('admin login opens the dashboard', (tester) async {
+    await login(tester, 'admin@market.local', 'admin123');
+    expect(find.text('Dashboard · Overview'), findsOneWidget);
+    expect(find.byKey(const Key('kpi_revenue')), findsOneWidget);
   });
 
   testWidgets('wrong password shows one clean error', (tester) async {

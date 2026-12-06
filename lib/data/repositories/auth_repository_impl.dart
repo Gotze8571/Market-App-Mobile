@@ -25,9 +25,13 @@ class AuthRepositoryImpl implements AuthRepository {
       username: user.username,
       email: user.email,
       password: hasher.hash(user.password),
+      role: user.role,
     ));
   }
 
   @override
   Future<bool> userExists(String email) => localDatabase.userExists(email);
+
+  @override
+  Future<bool> adminExists() => localDatabase.adminExists();
 }
